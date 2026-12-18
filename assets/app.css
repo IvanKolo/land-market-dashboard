@@ -145,7 +145,8 @@ svg.map text{font-family:inherit;font-weight:600;pointer-events:none}
  * більша з двох (укр / англ), виміряна в браузері; якщо змінюєте підписи,
  * перевірте, що текст досі вміщається. */
 .tabs .tab:nth-child(1){width:150px}.tabs .tab:nth-child(2){width:190px}.tabs .tab:nth-child(3){width:222px}
-#o-mode .segb:nth-child(1){width:234px}#o-mode .segb:nth-child(2){width:138px}#o-mode .segb:nth-child(3){width:79px}
+#o-mode .segb:nth-child(1){width:220px}#o-mode .segb:nth-child(2){width:126px}#o-mode .segb:nth-child(3){width:76px}
+#o-mode{flex-wrap:nowrap}#o-mode .segb{flex-shrink:0}
 #r-type .segb:nth-child(1){width:138px}#r-type .segb:nth-child(2){width:79px}
 #r-level .segb:nth-child(1){width:68px}#r-level .segb:nth-child(2){width:82px}
 #r-metric .segb:nth-child(1){width:139px}#r-metric .segb:nth-child(2){width:82px}#r-metric .segb:nth-child(3){width:103px}#r-metric .segb:nth-child(4){width:109px}#r-metric .segb:nth-child(5){width:164px}#r-metric .segb:nth-child(6){width:176px}
@@ -178,11 +179,20 @@ svg.map text{font-family:inherit;font-weight:600;pointer-events:none}
   .bar{display:grid;justify-content:start}
   .bar .f select{width:100%}
   .bar>.f.wide{grid-column:1/-1}
-  .bar.b-o{grid-template-columns:auto minmax(0,110px) minmax(0,100px) minmax(0,180px) minmax(0,200px) minmax(0,90px) minmax(126px,1fr);justify-content:stretch}
+  .bar.b-o{grid-template-columns:auto minmax(0,110px) minmax(0,100px) minmax(0,180px) minmax(0,90px) minmax(126px,1fr);justify-content:stretch}
   .bar.b-o .ghost{justify-self:end;margin-left:0}
-  .bar.b-r{grid-template-columns:auto minmax(0,150px) minmax(0,150px) minmax(0,190px) minmax(0,200px) minmax(0,210px) minmax(0,100px)}
-  .bar.b-s{grid-template-columns:auto minmax(0,150px) minmax(0,150px) minmax(0,190px) minmax(0,200px) minmax(0,100px)}
+  .bar.b-r{grid-template-columns:auto minmax(0,150px) minmax(0,150px) minmax(0,190px) minmax(0,210px) minmax(0,100px)}
+  .bar.b-s{grid-template-columns:auto minmax(0,150px) minmax(0,150px) minmax(0,190px) minmax(0,100px)}
 }
+
+/* вужче за 1200 px рядок фільтрів огляду не вміщається: кнопки типу даних ідуть окремим рядком, фільтри — під ними */
+@media (min-width:1101px) and (max-width:1199px){
+  .bar.b-o{display:flex}
+  .bar.b-o>.f:first-child{flex-basis:100%;align-items:flex-start}
+  .bar.b-o .f select{width:170px}
+  .bar.b-o .ghost{margin-left:auto}
+}
+@media (max-width:520px){#o-mode{flex-wrap:wrap}}
 
 @media (max-width:1100px){.c4,.c8{grid-column:span 12}}
 @media (max-width:960px){.c6{grid-column:span 12}.bar .ghost{margin-left:0}}

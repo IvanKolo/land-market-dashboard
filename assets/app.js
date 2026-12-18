@@ -76,16 +76,6 @@
   const CURRENCY = [{ id: 'UAH', label: 'UAH' }, { id: 'USD', label: 'USD' }];
   const LEVELS = [{ id: 'obl', label: tr('Області', 'Oblasts') }, { id: 'hrom', label: tr('Громади', 'Hromadas') }];
 
-  const purIdx = (type, code) => {
-    if (code === 'all') return -1;
-    const i = LM.meta[type].purposes.findIndex((p) => p.code === code);
-    return i < 0 ? -2 : i;      // −2: такого призначення в цих даних немає
-  };
-  /* продажі після обрізки — лише 01.01 і 01.03; оренда — усі групи */
-  function purposeOptions(type) {
-    const list = type === 'sale' ? LM.meta.sale.purposes.slice(0, 2) : LM.meta.lease.purposes;
-    return [{ id: 'all', label: tr('Усі', 'All') }].concat(list.map((p) => ({ id: p.code, label: p.label })));
-  }
   const oblastOptions = (first) => {
     const list = LM.meta.oblasts.map((o, i) => ({ id: i, label: oblName(i) }));
     if (LM.lang === 'en') list.sort((a, b) => a.label.localeCompare(b.label));   // довідник упорядкований за українськими назвами
@@ -93,11 +83,8 @@
   };
   const bitOf = (type) => (type === 'sale' ? 1 : 2);
   const statsOf = (type, rows, usd) => (type === 'sale' ? LM.saleStats(rows, usd) : LM.leaseStats(rows, usd));
-  const EMPTY = new Uint32Array(0);
   function pickClean(type, f) {
-    const pur = purIdx(type, f.purCode || 'all');
-    if (pur === -2) return EMPTY;
-    return LM.pick(LM[type], f.bit == null ? bitOf(type) : f.bit, { qmask: f.qmask, obl: f.obl, pur, hrom: f.hrom });
+    return LM.pick(LM[type], f.bit == null ? bitOf(type) : f.bit, { qmask: f.qmask, obl: f.obl, hrom: f.hrom });
   }
   function qRange(q0, q1) {
     const m = new Uint8Array(LM.cal.nQ);
@@ -130,7 +117,7 @@
     '<span><i class="sw hatch"></i>' + tr('даних немає', 'no data') + '</span></div>';
 
   /* ═════════════════════════ 1. ОГЛЯД РИНКУ ═══════════════════════════════ */
-  const S1 = { mode: 'all', year: 'all', q: 'all', obl: -1, pur: 'all', cur: 'UAH' };
+  const S1 = { mode: 'all', year: 'all', q: 'all', obl: -1, cur: 'UAH' };
 
   function overviewPeriod(type) {
     const cal = LM.cal, T = LM[type], nQ = cal.nQ;
@@ -162,7 +149,7 @@
   }
 
   function overviewStats(type, mask) {
-    const usd = S1.cur === 'USD', f = { qmask: mask, obl: S1.obl, purCode: S1.pur };
+    const usd = S1.cur === 'USD', f = { qmask: mask, obl: S1.obl };
     if (type === 'sale') return LM.saleStats(pickClean('sale', f), usd);
     const s = LM.leaseStats(pickClean('lease', f), usd);
     const all = LM.leaseBase(pickClean('lease', Object.assign({ bit: 0 }, f)), usd);
@@ -226,9 +213,6 @@
     select('o-year', [{ id: 'all', label: tr('Усі', 'All') }].concat(years), S1.year, (v) => { S1.year = v; overviewUpdate(); });
     select('o-q', [{ id: 'all', label: tr('Усі', 'All') }, { id: 1, label: 'Q1' }, { id: 2, label: 'Q2' }, { id: 3, label: 'Q3' }, { id: 4, label: 'Q4' }], S1.q, (v) => { S1.q = v; overviewUpdate(); });
     select('o-obl', oblastOptions(), S1.obl, (v) => { S1.obl = +v; overviewUpdate(); });
-    const purposes = [{ id: 'all', label: tr('Усі', 'All') }, { id: '01.01', label: tr('01.01 Товарне с/г виробництво', '01.01 Commercial agricultural production') }, { id: '01.03', label: tr('01.03 ОСГ', '01.03 Personal farming') },
-      { id: '01.02', label: tr('01.02 Фермерське (лише оренда)', '01.02 Farm enterprises (lease only)') }, { id: '01.13', label: tr('01.13 Інше с/г (лише оренда)', '01.13 Other agricultural (lease only)') }, { id: 'other', label: tr('Інші (лише оренда)', 'Other (lease only)') }];
-    select('o-pur', purposes, S1.pur, (v) => { S1.pur = v; overviewUpdate(); });
     select('o-cur', CURRENCY, S1.cur, (v) => { S1.cur = v; overviewUpdate(); });
     $('o-body').innerHTML = (S1.mode !== 'lease' ? overviewSection('sale') : '') + (S1.mode !== 'sale' ? overviewSection('lease') : '');
     twins();
@@ -242,7 +226,6 @@
       '<div class="f"><label for="o-year">' + tr('Рік', 'Year') + '</label><select id="o-year"></select></div>' +
       '<div class="f"><label for="o-q">' + tr('Квартал', 'Quarter') + '</label><select id="o-q"></select></div>' +
       '<div class="f"><label for="o-obl">' + tr('Область', 'Oblast') + '</label><select id="o-obl"></select></div>' +
-      '<div class="f"><label for="o-pur">' + tr('Цільове призначення', 'Designated use') + '</label><select id="o-pur"></select></div>' +
       '<div class="f"><label for="o-cur">' + tr('Валюта', 'Currency') + '</label><select id="o-cur"></select></div>' +
       '<button class="ghost" type="button" id="o-method">' + tr('ℹ Методологія', 'ℹ Methodology') + '</button></div>' +
       '<p class="note">' + tr('Усі плитки рахуються за обраний період. «Усі» / «Усі» — весь період. Якщо обрано рік або квартал, під значенням показана зміна до попереднього періоду, а для кварталу — ще й до того самого кварталу минулого року.', 'All tiles are for the selected period. “All” / “All” is the whole period. For a year or a quarter, the change vs the previous period is shown under the value; for a quarter, also vs the same quarter a year earlier.') + '</p>' +
@@ -252,7 +235,7 @@
   }
 
   /* ═════════════════════ 2. РЕГІОНИ І ГРОМАДИ ═════════════════════════════ */
-  const S2 = { type: 'sale', q0: 0, q1: 0, obls: [], hroms: [], hromObl: -1, pur: 'all', min: 'auto', cur: 'UAH', level: 'obl', metric: 'count', view: 'value', cmp: 'obl_ua', gran: 'q', pair: true, r23: 'tsv', lvl23: 'obl' };
+  const S2 = { type: 'sale', q0: 0, q1: 0, obls: [], hroms: [], hromObl: -1, min: 'auto', cur: 'UAH', level: 'obl', metric: 'count', view: 'value', cmp: 'obl_ua', gran: 'q', pair: true, r23: 'tsv', lvl23: 'obl' };
   let map21 = null, map23 = null;
   const MAX_PICK = 5;
 
@@ -354,8 +337,8 @@
       legend = legendScale(M.label + (M.unit && M.id !== 'area' ? ',' + M.unit : '') + tr(' — за період', ' — for the period'), scale.palette, scale.breaks.map((b) => (M.id === 'base' ? M.fmt(b) : short(b))), true, tr('менше → більше; межі класів — за квінтилями', 'lower → higher; class breaks are quintiles'));
     } else {
       const minEnd = level === 'obl' ? 1 : 3;
-      const first = LM.group(pickClean(type, { qmask: qRange(S2.q0, S2.q0), purCode: S2.pur }), key, n);
-      const last = LM.group(pickClean(type, { qmask: qRange(S2.q1, S2.q1), purCode: S2.pur }), key, n);
+      const first = LM.group(pickClean(type, { qmask: qRange(S2.q0, S2.q0) }), key, n);
+      const last = LM.group(pickClean(type, { qmask: qRange(S2.q1, S2.q1) }), key, n);
       for (let k = 0; k < n; k++) {
         const r = whole(k);
         if (!r.length) continue;
@@ -410,7 +393,7 @@
   /* 2.2 — динаміка показника для обраних об'єктів */
   function regionsDynamics(rowsAll, M) {
     const type = S2.type, T = LM[type], usd = S2.cur === 'USD', cmp = S2.cmp;
-    const base = { qmask: qRange(S2.q0, S2.q1), purCode: S2.pur };
+    const base = { qmask: qRange(S2.q0, S2.q1) };
     const objects = [];
     const distinct = (rows, key) => { const seen = new Set(); for (let j = 0; j < rows.length; j++) seen.add(key(rows[j])); seen.delete(255); seen.delete(LM.NO_HROMADA); return Math.max(1, seen.size); };
     if (cmp === 'obl_ua' || cmp === 'obl_obl') {
@@ -520,12 +503,11 @@
       isNum = (i) => T.pur[i] === 0;
       isDen = (i) => T.pur[i] === 0 || T.pur[i] === 1;
     } else if (sale) {
-      const pur = purIdx(type, S2.pur);
-      rows = pur === -2 ? EMPTY : LM.pick(T, 0, { qmask, pur });
+      rows = LM.pick(T, 0, { qmask });
       isNum = (i) => (T.flag[i] & 2) !== 0;
       isDen = () => true;
     } else {
-      rows = pickClean(type, { qmask, purCode: S2.pur });
+      rows = pickClean(type, { qmask });
       isNum = (i) => T.bids[i] === 1;
       isDen = () => true;
     }
@@ -556,8 +538,8 @@
     });
     const ticks = tsv ? ['<40%', '40–50', '50–60', '60–70', '≥70%'] : ['<5%', '5–10', '10–15', '15–25', '≥25%'];
     const title = tsv ? tr('Частка ТСВ, % (решта — ОСГ)', 'Commercial production (01.01), %; the rest is personal farming (01.03)') : (sale ? tr('Частка угод ≤ НГО, % від усіх угод', 'Deals ≤ NMV, % of all deals') : tr('Частка аукціонів з 1 ставкою, % від успішних', 'Single-bid auctions, % of successful auctions'));
-    const about = tsv ? tr('ТСВ — землі для товарного с/г виробництва (01.01), ОСГ — для особистого селянського господарства (01.03). Фільтр «Цільове призначення» на цю карту не діє.', 'Land for commercial agricultural production (01.01) versus land for personal farming (01.03). The “Designated use” filter does not apply to this map.')
-      : (sale ? tr('Чисельник — угоди, де ціна за гектар не перевищує нормативну грошову оцінку; знаменник — усі угоди купівлі-продажу до відсіювання викидів (усі цільові призначення, якщо не обрано одне).', 'Numerator: deals where the price per hectare does not exceed the normative monetary value (NMV); denominator: all sale deals before outlier removal (all designated uses unless one is selected).')
+    const about = tsv ? tr('ТСВ — землі для товарного с/г виробництва (01.01), ОСГ — для особистого селянського господарства (01.03).', 'Land for commercial agricultural production (01.01) versus land for personal farming (01.03).')
+      : (sale ? tr('Чисельник — угоди, де ціна за гектар не перевищує нормативну грошову оцінку; знаменник — усі угоди купівлі-продажу до відсіювання викидів (усі цільові призначення).', 'Numerator: deals where the price per hectare does not exceed the normative monetary value (NMV); denominator: all sale deals before outlier removal (all designated uses).')
         : tr('Одна ставка означає, що конкуренції на торгах не було. Знаменник — успішні аукціони за обраний період.', 'A single bid means there was no competition at the auction. Denominator: successful auctions in the selected period.'));
     $('r-side23').innerHTML = legendScale(title, TEAL, ticks, false) + MAP_KEY + '<p class="note">' + about + tr(' Поріг «Мін. кількість угод»: ', ' “Min. number of deals” threshold: ') + min + tr(' у знаменнику.', ' in the denominator.') + '</p>';
   }
@@ -565,15 +547,13 @@
   function regionsUpdate() {
     clampPeriod(S2);
     const type = S2.type, metrics = metricList(type, S2.cur), M = metrics.find((m) => m.id === S2.metric);
-    if (!purposeOptions(type).some((o) => o.id === S2.pur)) S2.pur = 'all';
     const again = regionsUpdate;
-    seg('r-type', TYPE2, type, (v) => { S2.type = v; S2.q1 = lastClosedQ(v); S2.pur = 'all'; again(); });
+    seg('r-type', TYPE2, type, (v) => { S2.type = v; S2.q1 = lastClosedQ(v); again(); });
     const qs = quarterOptions(type);
     select('r-q0', qs, S2.q0, (v) => { S2.q0 = +v; if (S2.q1 < S2.q0) S2.q1 = S2.q0; again(); });
     select('r-q1', qs, S2.q1, (v) => { S2.q1 = +v; if (S2.q0 > S2.q1) S2.q0 = S2.q1; again(); });
     select('r-obl', oblastOptions(tr('Усі · або клік по карті', 'All · or click on the map')), S2.obls.length ? S2.obls[0] : -1, (v) => { S2.obls = +v >= 0 ? [+v].concat(S2.obls.slice(1).filter((o) => o !== +v)) : []; again(); });
     hromPicker('r-hp');
-    select('r-pur', purposeOptions(type), S2.pur, (v) => { S2.pur = v; again(); });
     select('r-min', [{ id: 'auto', label: tr('1 (області) / 10 (громади)', '1 (oblasts) / 10 (hromadas)') }, { id: 1, label: '1' }, { id: 5, label: '5' }, { id: 10, label: '10' }, { id: 20, label: '20' }, { id: 50, label: '50' }], S2.min, (v) => { S2.min = v; again(); });
     select('r-cur', CURRENCY, S2.cur, (v) => { S2.cur = v; again(); });
     seg('r-level', LEVELS, S2.level, (v) => { S2.level = v; again(); }, true);
@@ -591,7 +571,7 @@
     $('r-t22').textContent = tr('Динаміка: ', 'Trend: ') + M.label + ' · ' + CMP[S2.cmp].label;
     $('r-t22a').textContent = tr('Середня / середньозважена ціна, ', 'Mean / weighted mean price, ') + (S2.gran === 'q' ? tr('поквартально', 'quarterly') : tr('помісячно', 'monthly'));
 
-    const rows = pickClean(type, { qmask: qRange(S2.q0, S2.q1), purCode: S2.pur });
+    const rows = pickClean(type, { qmask: qRange(S2.q0, S2.q1) });
     regionsMap(rows, M);
     regionsDynamics(rows, M);
     regionsRatio();
@@ -606,7 +586,6 @@
       '<div class="f"><label for="r-q0">' + tr('Період з', 'Period from') + '</label><select id="r-q0"></select></div>' +
       '<div class="f"><label for="r-q1">' + tr('по', 'to') + '</label><select id="r-q1"></select></div>' +
       '<div class="f"><label for="r-obl">' + tr('Область', 'Oblast') + '</label><select id="r-obl"></select></div>' +
-      '<div class="f"><label for="r-pur">' + tr('Цільове призначення', 'Designated use') + '</label><select id="r-pur"></select></div>' +
       '<div class="f"><label for="r-min">' + tr('Мін. кількість угод', 'Min. number of deals') + '</label><select id="r-min"></select></div>' +
       '<div class="f"><label for="r-cur">' + tr('Валюта', 'Currency') + '</label><select id="r-cur"></select></div>' +
       '<div class="f wide"><span class="lbl">' + tr('Громади (до ' + MAX_PICK + ', можна кліком по карті на рівні «Громади»)', 'Hromadas (up to ' + MAX_PICK + '; you can also click the map at the “Hromadas” level)') + '</span><div id="r-hp" class="ctrls"></div></div>' +
@@ -641,7 +620,7 @@
   }
 
   /* ═════════════════ 3. СТРУКТУРА І ЦІНОУТВОРЕННЯ ═════════════════════════ */
-  const S3 = { type: 'sale', q0: 0, q1: 0, obl: -1, pur: 'all', cur: 'UAH', level: 'obl', c32: 'size', m32: 'count' };
+  const S3 = { type: 'sale', q0: 0, q1: 0, obl: -1, cur: 'UAH', level: 'obl', c32: 'size', m32: 'count' };
   let map34 = null;
 
   /* 3.1 — розподіл за цільовим призначенням */
@@ -663,19 +642,15 @@
       purposes.map((p, k) => '<tr><td><i class="sw" style="background:' + colors[k] + '"></i>' + esc(p.label) + '</td><td>' + f0(cnt[k]) + '</td><td>' + f1(cnt[k] / tc * 100) + '%</td><td>' + f0(area[k]) + '</td><td>' + f1(area[k] / ta * 100) + '%</td></tr>').join('') +
       '</tbody></table></div>';
     $('s-n31').textContent = sale
-      ? tr('За обраний період, усі угоди купівлі-продажу до відсіювання викидів. Після чистки в аналізі цін лишаються тільки 01.01 і 01.03, тому фільтр «Цільове призначення» на цей блок не діє.', 'For the selected period, all sale deals before outlier removal. After cleaning, only 01.01 and 01.03 remain in the price analysis, so the “Designated use” filter does not apply to this block.')
-      : tr('За обраний період, успішні аукціони оренди. Фільтр «Цільове призначення» на цей блок не діє.', 'For the selected period, successful lease auctions. The “Designated use” filter does not apply to this block.');
+      ? tr('За обраний період, усі угоди купівлі-продажу до відсіювання викидів. Після чистки в аналізі цін лишаються тільки 01.01 і 01.03.', 'For the selected period, all sale deals before outlier removal. After cleaning, only 01.01 and 01.03 remain in the price analysis.')
+      : tr('За обраний період, успішні аукціони оренди.', 'For the selected period, successful lease auctions.');
   }
 
   /* 3.5 — угоди не вище НГО / аукціони з однією ставкою */
   function structureKey(qmask) {
     const type = S3.type, T = LM[type], sale = type === 'sale', cal = LM.cal;
     const nB = S3.q1 - S3.q0 + 1;
-    const rowsOf = (mask) => {
-      if (!sale) return pickClean(type, { qmask: mask, obl: S3.obl, purCode: S3.pur });
-      const pur = purIdx(type, S3.pur);
-      return pur === -2 ? EMPTY : LM.pick(T, 0, { qmask: mask, obl: S3.obl, pur });
-    };
+    const rowsOf = (mask) => (sale ? LM.pick(T, 0, { qmask: mask, obl: S3.obl }) : pickClean(type, { qmask: mask, obl: S3.obl }));
     const hit = sale ? (i) => (T.flag[i] & 2) !== 0 : (i) => T.bids[i] === 1;
     const tally = (rows, q0, n) => {
       const all = new Float64Array(n), num = new Float64Array(n), area = new Float64Array(n), ratio = new Float64Array(n);
@@ -723,7 +698,7 @@
   /* 3.2 — структура за розміром ділянки / ціна за строком оренди */
   function structureSizes(qmask) {
     const type = S3.type, T = LM[type], sale = type === 'sale', usd = S3.cur === 'USD';
-    const rows = pickClean(type, { qmask, obl: S3.obl, purCode: S3.pur });
+    const rows = pickClean(type, { qmask, obl: S3.obl });
     const byTerm = !sale && S3.c32 === 'term';
     $('s-cut-f').style.display = sale ? 'none' : '';
     $('s-meas-f').style.display = byTerm ? 'none' : '';
@@ -778,7 +753,7 @@
   function structureBase(qmask) {
     const type = S3.type, T = LM[type], sale = type === 'sale';
     const nB = S3.q1 - S3.q0 + 1;
-    const groups = LM.group(pickClean(type, { qmask, obl: S3.obl, purCode: S3.pur }), (i) => T.q[i] - S3.q0, nB);
+    const groups = LM.group(pickClean(type, { qmask, obl: S3.obl }), (i) => T.q[i] - S3.q0, nB);
     const values = [], counts = [];
     for (let b = 0; b < nB; b++) { const s = statsOf(type, groups(b), false); values.push(s.n ? s.base : null); counts.push(s.n); }
     $('s-t33').textContent = sale ? tr('Ціна / НГО поквартально', 'Price / NMV by quarter') : tr('Фінальна / стартова ціна поквартально, %', 'Final / starting price by quarter, %');
@@ -797,7 +772,7 @@
   function structureMap(qmask) {
     const type = S3.type, T = LM[type], sale = type === 'sale', level = S3.level;
     const n = unitCount(level), key = unitKey(T, level), min = level === 'obl' ? 1 : 10;
-    const groups = LM.group(pickClean(type, { qmask, purCode: S3.pur }), key, n);
+    const groups = LM.group(pickClean(type, { qmask }), key, n);
     const info = new Array(n);
     for (let k = 0; k < n; k++) {
       const r = groups(k);
@@ -830,13 +805,11 @@
   function structureUpdate() {
     clampPeriod(S3);
     const type = S3.type, again = structureUpdate;
-    if (!purposeOptions(type).some((o) => o.id === S3.pur)) S3.pur = 'all';
-    seg('s-type', TYPE2, type, (v) => { S3.type = v; S3.q1 = lastClosedQ(v); S3.pur = 'all'; again(); });
+    seg('s-type', TYPE2, type, (v) => { S3.type = v; S3.q1 = lastClosedQ(v); again(); });
     const qs = quarterOptions(type);
     select('s-q0', qs, S3.q0, (v) => { S3.q0 = +v; if (S3.q1 < S3.q0) S3.q1 = S3.q0; again(); });
     select('s-q1', qs, S3.q1, (v) => { S3.q1 = +v; if (S3.q0 > S3.q1) S3.q0 = S3.q1; again(); });
     select('s-obl', oblastOptions(), S3.obl, (v) => { S3.obl = +v; again(); });
-    select('s-pur', purposeOptions(type), S3.pur, (v) => { S3.pur = v; again(); });
     select('s-cur', CURRENCY, S3.cur, (v) => { S3.cur = v; again(); });
     seg('s-level', LEVELS, S3.level, (v) => { S3.level = v; again(); }, true);
     seg('s-cut', [{ id: 'size', label: tr('Розмір ділянки', 'Plot size') }, { id: 'term', label: tr('Строк договору', 'Contract term') }], S3.c32, (v) => { S3.c32 = v; again(); }, true);
@@ -859,7 +832,6 @@
       '<div class="f"><label for="s-q0">' + tr('Період з', 'Period from') + '</label><select id="s-q0"></select></div>' +
       '<div class="f"><label for="s-q1">' + tr('по', 'to') + '</label><select id="s-q1"></select></div>' +
       '<div class="f"><label for="s-obl">' + tr('Область', 'Oblast') + '</label><select id="s-obl"></select></div>' +
-      '<div class="f"><label for="s-pur">' + tr('Цільове призначення', 'Designated use') + '</label><select id="s-pur"></select></div>' +
       '<div class="f"><label for="s-cur">' + tr('Валюта', 'Currency') + '</label><select id="s-cur"></select></div></div>' +
       '<p class="note">' + tr('Один тип угод на сторінці: ціну продажу порівнюємо з НГО, ціну оренди — зі стартовою ціною аукціону.', 'One deal type per page: the sale price is compared with NMV, the lease price with the auction starting price.') + '</p>' +
       '<div class="grid">' +
@@ -901,7 +873,6 @@
     mode: ['all', 'sale', 'lease'], cur: ['UAH', 'USD'], type: ['sale', 'lease'], level: ['obl', 'hrom'], lvl23: ['obl', 'hrom'],
     metric: ['count', 'area', 'avg', 'med', 'wavg', 'base'], view: ['value', 'change'], cmp: Object.keys(CMP), gran: ['q', 'm'],
     r23: ['tsv', 'ngo'], c32: ['size', 'term'], m32: ['count', 'area'], q: ['all', '1', '2', '3', '4'], min: ['auto', '1', '5', '10', '20', '50'],
-    pur: ['all', '01.01', '01.02', '01.03', '01.13', 'other'],
   };
   const DEFAULTS = {};
   const asText = (v) => (Array.isArray(v) ? v.join(',') : String(v));
