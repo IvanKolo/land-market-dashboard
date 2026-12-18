@@ -43,7 +43,7 @@
 
   function isEmpty(container, hasData) {
     if (hasData) return false;
-    container.innerHTML = '<p class="empty">Немає даних для цього вибору</p>';
+    container.innerHTML = '<p class="empty">' + LM.tr('Немає даних для цього вибору', 'No data for this selection') + '</p>';
     return true;
   }
 
@@ -55,7 +55,7 @@
     const tickText = ticks.map(opt.fmtAxis || opt.fmt);
     const L = Math.max.apply(null, tickText.map((s) => s.length)) * 6.4 + 14;
     const R = opt.right || 12, T = 14, B = 26;
-    const svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img', 'aria-label': opt.aria || 'Графік' }, container);
+    const svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'chart', role: 'img', 'aria-label': opt.aria || LM.tr('Графік', 'Chart') }, container);
     const y0 = ticks[0], y1 = ticks[ticks.length - 1];
     const y = (v) => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
     const n = opt.labels.length, band = (W - L - R) / n, x = (i) => L + band * (i + 0.5);
@@ -147,7 +147,7 @@
         return C.tipHide();
       }
       cross.setAttribute('x1', f.x(i)); cross.setAttribute('x2', f.x(i)); cross.setAttribute('visibility', 'visible');
-      let html = '<span class="t">' + opt.labels[i] + (i === opt.partial ? ' · неповний період' : '') + '</span>';
+      let html = '<span class="t">' + opt.labels[i] + (i === opt.partial ? LM.tr(' · неповний період', ' · incomplete period') : '') + '</span>';
       opt.series.forEach((s, k) => {
         const v = s.values[i], has = v != null && isFinite(v);
         dots[k].setAttribute('visibility', has ? 'visible' : 'hidden');
@@ -178,7 +178,7 @@
     hover(f, (i, evt) => {
       rects.forEach((r, k) => { if (r) r.setAttribute('opacity', i < 0 || k === i ? 1 : 0.55); });
       if (i < 0 || !rects[i]) return C.tipHide();
-      let html = '<span class="t">' + opt.labels[i] + (i === opt.partial ? ' · неповний період' : '') + '</span>';
+      let html = '<span class="t">' + opt.labels[i] + (i === opt.partial ? LM.tr(' · неповний період', ' · incomplete period') : '') + '</span>';
       html += opt.tip ? opt.tip(i) : C.tipRow(opt.color, opt.name || '', opt.fmt(opt.values[i]));
       C.tipShow(html, evt);
     });
@@ -205,7 +205,7 @@
     hover(f, (i, evt) => {
       cols.forEach((g, k) => g.setAttribute('opacity', i < 0 || k === i ? 1 : 0.55));
       if (i < 0 || !(totals[i] > 0)) return C.tipHide();
-      C.tipShow('<span class="t">' + opt.labels[i] + (i === opt.partial ? ' · неповний період' : '') + '</span>' + opt.tip(i), evt);
+      C.tipShow('<span class="t">' + opt.labels[i] + (i === opt.partial ? LM.tr(' · неповний період', ' · incomplete period') : '') + '</span>' + opt.tip(i), evt);
     });
   };
 
@@ -226,7 +226,7 @@
       const geo = LM.geo, meta = LM.meta;
       this.opt = opt;
       this.full = '0 0 ' + geo.w + ' ' + geo.h;
-      const svg = this.svg = svgEl('svg', { viewBox: this.full, class: 'map', role: 'img', 'aria-label': opt.aria || 'Карта' });
+      const svg = this.svg = svgEl('svg', { viewBox: this.full, class: 'map', role: 'img', 'aria-label': opt.aria || LM.tr('Карта', 'Map') });
       const hatch = this.hatch = 'hatch' + (++mapSeq);
       const defs = svgEl('defs', {}, svg);
       const pat = svgEl('pattern', { id: hatch, width: 70, height: 70, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
@@ -290,7 +290,7 @@
       LM.meta.oblasts.forEach((o, i) => {
         const t = this.oblLabel[i];
         if (!t) return;
-        const name = o.name.replace(' область', '');
+        const name = o.bare;
         // подвійну назву (Івано-Франківська) ділимо на два рядки
         const parts = mode === 'short' ? [o.short] : name.split(/(?<=-)/);
         const shift = OBL_LABEL_SHIFT[o.pcode] || [0, 0];

@@ -11,6 +11,53 @@
 (function () {
   'use strict';
   const LM = window.LM = {};
+
+  /* Мова: 'uk' (за замовчуванням) або 'en'. Береться з адреси (…&lang=en), інакше з вибору,
+   * який запам'ятав браузер. Перемикач перезавантажує сторінку, тож мова не міняється на ходу
+   * і всі підписи збираються один раз. tr(українською, англійською) повертає потрібний варіант. */
+  const LANG_STORE = 'land-market-dashboard-lang';
+  const safe = (fn) => { try { return fn(window.localStorage); } catch (err) { return null; } };
+  const inUrl = /[#?&]lang=(en|uk)(?![A-Za-z])/.exec(location.hash);
+  LM.lang = inUrl ? inUrl[1] : (safe((s) => s.getItem(LANG_STORE)) === 'en' ? 'en' : 'uk');
+  /* Кожен переклад запам'ятовується парою «як показано → як було б іншою мовою». З цих пар
+   * LM.other(текст) збирає той самий текст іншою мовою: він невидимо кладеться під видимий,
+   * щоб блок мав однакову висоту в обох версіях і при перемиканні мови нічого не зсувалось. */
+  const PAIRS = new Map();
+  let fragments = null;
+  LM.tr = (uk, en) => {
+    const en_ = LM.lang === 'en';
+    if (typeof uk === 'string' && typeof en === 'string' && uk !== en) {
+      const shown = en_ ? en : uk;
+      if (!PAIRS.has(shown)) { PAIRS.set(shown, en_ ? uk : en); fragments = null; }
+    }
+    return en_ ? en : uk;
+  };
+  LM.other = (text) => {
+    if (PAIRS.has(text)) return PAIRS.get(text);
+    if (!fragments) fragments = Array.from(PAIRS.keys()).filter((k) => k.trim().length >= 3).sort((a, b) => b.length - a.length);
+    // вставлені шматки позначаємо, щоб коротші фрагменти не спрацювали всередині вже заміненого
+    const done = [];
+    let out = text;
+    for (const f of fragments) {
+      if (out.indexOf(f) < 0) continue;
+      out = out.split(f).join('\u0001' + done.length + '\u0002');
+      done.push(PAIRS.get(f));
+    }
+    return out.replace(/\u0001(\d+)\u0002/g, (m, k) => done[+k]);
+  };
+  LM.locale = LM.lang === 'en' ? 'en-US' : 'uk-UA';
+  LM.setLang = function (lang) {
+    safe((s) => s.setItem(LANG_STORE, lang));
+    let hash = location.hash.replace(/([?&])lang=(en|uk)(&|$)/, (m, a, b, c) => (c ? a : ''));
+    if (!hash || hash === '#') hash = '#overview';
+    history.replaceState(null, '', hash + (hash.indexOf('?') < 0 ? '?' : '&') + 'lang=' + lang);
+    location.reload();
+  };
+  const tr = LM.tr;
+  /* дата з ISO: 30.11.2026 українською, 30 Nov 2026 англійською */
+  LM.fmtDate = (iso) => (LM.lang === 'en'
+    ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'))
+    : iso.split('-').reverse().join('.'));
   const ARRAYS = { uint8: Uint8Array, uint16: Uint16Array, float32: Float32Array };
   const NO_HROMADA = 65535;
 
@@ -24,8 +71,10 @@
   }
 
   async function fetchPlain(name, key) {
-    const resp = await fetch('data/' + name + '.enc');
-    if (!resp.ok) throw new Error('Не вдалося завантажити ' + name + ' (' + resp.status + ')');
+    // позначка версії даних (її ставить build_dashboard.py) змінює адресу файлу, коли змінюються дані
+    const mark = document.querySelector('meta[name="lm-data"]');
+    const resp = await fetch('data/' + name + '.enc' + (mark && mark.content ? '?v=' + mark.content : ''));
+    if (!resp.ok) throw new Error(tr('Не вдалося завантажити ', 'Could not load ') + name + ' (' + resp.status + ')');
     const buf = await resp.arrayBuffer();
     let packed;
     try {
@@ -33,7 +82,7 @@
         { name: 'AES-GCM', iv: new Uint8Array(buf, 0, 12), additionalData: new TextEncoder().encode(name) },
         key, new Uint8Array(buf, 12));
     } catch (err) {
-      throw Object.assign(new Error('Ключ не підходить'), { kind: 'locked' });
+      throw Object.assign(new Error(tr('Ключ не підходить', 'The key does not fit')), { kind: 'locked' });
     }
     const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
     return new Response(stream).arrayBuffer();
@@ -66,7 +115,8 @@
       dayQuarter[d] = (y * 4 + Math.floor(m / 3)) - (y0 * 4 + Math.floor(m0 / 3));
     }
     const q0abs = y0 * 4 + Math.floor(m0 / 3);
-    const MONTHS = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+    const MONTHS = tr(['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'],
+      ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
     return {
       dayMonth, dayQuarter, base,
       qYear: (q) => Math.floor((q0abs + q) / 4),
@@ -95,15 +145,25 @@
     const nextDate = new Date(cal.base + (d + 1) * 864e5);   // наступний день — уже новий місяць / квартал?
     const mClosed = nextDate.getUTCDate() === 1;
     const closed = mClosed && nextDate.getUTCMonth() % 3 === 0;
-    return { day: d, q, m: cal.dayMonth[d], closed, mClosed, date: iso.split('-').reverse().join('.') };
+    return { day: d, q, m: cal.dayMonth[d], closed, mClosed, date: LM.fmtDate(iso) };
   }
 
   LM.load = async function (keyText) {
     let key;
-    try { key = await importKey(keyText); } catch (err) { throw Object.assign(new Error('Ключ не підходить'), { kind: 'locked' }); }
+    try { key = await importKey(keyText); } catch (err) { throw Object.assign(new Error(tr('Ключ не підходить', 'The key does not fit')), { kind: 'locked' }); }
     // довідник маленький: якщо ключ не той, дізнаємось про це, не качаючи таблиць
     const meta = await fetchJson('meta', key);
     const [geo, sale, lease] = await Promise.all([fetchJson('geo', key), fetchTable('sale', meta.sale, key), fetchTable('lease', meta.lease, key)]);
+    // назви: bare — область без слова «область» (для карт і списків); англійські беруться з довідника
+    const en = LM.lang === 'en';
+    meta.oblasts.forEach((o) => {
+      o.bare = en ? o.name_en : o.name.replace(' область', '');
+      if (en) { o.name = o.name_en + ' oblast'; o.short = o.short_en; }
+    });
+    if (en) {
+      meta.hromadas.forEach((h) => { h.name = h.name_en; h.raion = h.raion_en; });
+      meta.sale.purposes.concat(meta.lease.purposes).forEach((p) => { p.label = p.label_en; });
+    }
     const days = meta.usd.length;
     const cal = buildCalendar(meta.epoch, days);
     addPeriods(sale, cal);

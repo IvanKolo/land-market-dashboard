@@ -5,6 +5,10 @@ a{color:#1F3A5F}a:hover{color:#0F223A}
 main{display:flex;flex-direction:column;gap:16px}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 h1{margin:0;font-size:28px;font-weight:600;line-height:1.2}
+.topr{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.langs{display:flex;gap:4px;background:#E4E8EE;padding:4px;border-radius:10px}
+.langs button{min-height:44px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#3B4450;font:inherit;font-size:13px;font-weight:600;letter-spacing:.02em;cursor:pointer}
+.langs button.on{background:#1F3A5F;color:#FFFFFF;cursor:default}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;background:#E4E8EE;padding:4px;border-radius:10px}
 .tab{padding:0 14px;min-height:44px;display:flex;align-items:center;border-radius:8px;text-decoration:none;color:#3B4450;font-size:14px;font-weight:500}
 .tab:hover{background:#FFFFFF;color:#1B1F24}
@@ -22,7 +26,6 @@ h1{margin:0;font-size:28px;font-weight:600;line-height:1.2}
 .ghost{border:1px solid #C9D0D9;background:#FFFFFF;font:inherit;font-size:13px;font-weight:500;color:#1F3A5F;padding:0 14px;min-height:40px;border-radius:8px;cursor:pointer}
 .ghost:hover{background:#F3F5F8}
 .bar .ghost{margin-left:auto}
-.bar .f select{max-width:200px}
 .note{margin:0;font-size:12px;color:#5B6470;line-height:1.45}
 .info{margin:0;font-size:12px;color:#1F3A5F;background:#E6EDF5;border-radius:8px;padding:8px 10px;line-height:1.45}
 .warn{margin:0;font-size:12px;color:#8A4209;background:#FCEBD9;border-radius:8px;padding:8px 10px;line-height:1.45}
@@ -135,6 +138,51 @@ svg.map text{font-family:inherit;font-weight:600;pointer-events:none}
 .modal ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 .modal .x{align-self:flex-end}
 .foot{font-size:12px;color:#5B6470;line-height:1.5;border-top:1px solid #DDE2E8;padding-top:14px}
+
+/* ── однакова розкладка для української та англійської версій ──────────────
+ * Ширина кожної кнопки й кожного фільтра задана явно і не залежить від довжини
+ * підпису, тому при перемиканні мови блоки не зсуваються. Ширини кнопок — це
+ * більша з двох (укр / англ), виміряна в браузері; якщо змінюєте підписи,
+ * перевірте, що текст досі вміщається. */
+.tabs .tab:nth-child(1){width:150px}.tabs .tab:nth-child(2){width:190px}.tabs .tab:nth-child(3){width:222px}
+#o-mode .segb:nth-child(1){width:234px}#o-mode .segb:nth-child(2){width:138px}#o-mode .segb:nth-child(3){width:79px}
+#r-type .segb:nth-child(1){width:138px}#r-type .segb:nth-child(2){width:79px}
+#r-level .segb:nth-child(1){width:68px}#r-level .segb:nth-child(2){width:82px}
+#r-metric .segb:nth-child(1){width:139px}#r-metric .segb:nth-child(2){width:82px}#r-metric .segb:nth-child(3){width:103px}#r-metric .segb:nth-child(4){width:109px}#r-metric .segb:nth-child(5){width:164px}#r-metric .segb:nth-child(6){width:176px}
+#r-view .segb:nth-child(1){width:141px}#r-view .segb:nth-child(2){width:181px}
+#r-cmp .segb:nth-child(1){width:138px}#r-cmp .segb:nth-child(2){width:139px}#r-cmp .segb:nth-child(3){width:147px}#r-cmp .segb:nth-child(4){width:238px}
+#r-gran .segb:nth-child(1){width:72px}#r-gran .segb:nth-child(2){width:63px}
+#r-lvl23 .segb:nth-child(1){width:68px}#r-lvl23 .segb:nth-child(2){width:82px}
+#r-r23 .segb:nth-child(1){width:164px}#r-r23 .segb:nth-child(2){width:153px}
+#s-type .segb:nth-child(1){width:138px}#s-type .segb:nth-child(2){width:79px}
+#s-cut .segb:nth-child(1){width:115px}#s-cut .segb:nth-child(2){width:118px}
+#s-meas .segb:nth-child(1){width:143px}#s-meas .segb:nth-child(2){width:73px}
+#s-level .segb:nth-child(1){width:68px}#s-level .segb:nth-child(2){width:82px}
+.tabs .tab{justify-content:center;padding:0 6px}
+.segb{padding-left:4px;padding-right:4px}
+.seg.sm .segb{padding-left:4px;padding-right:4px}
+.bar .ghost{width:126px;padding:0}
+#r-pairchk{width:304px}
+#r-pick select{width:230px}
+.two{display:grid}
+.two>span{grid-area:1/1;min-width:0}
+.two>.tw{visibility:hidden;pointer-events:none;user-select:none}
+.card.key h3{flex-basis:100%}
+#r-pick>.f:has(#r-hp2):not(:last-child){flex:0 0 600px;max-width:100%}
+.card:not(.key) .hd{flex-wrap:nowrap}
+.hd h3{min-width:0}
+.bar>.f{min-width:0}
+.bar>.f.wide{flex-basis:100%}
+.bar .f select{width:170px;max-width:none}
+@media (min-width:1101px){
+  .bar{display:grid;justify-content:start}
+  .bar .f select{width:100%}
+  .bar>.f.wide{grid-column:1/-1}
+  .bar.b-o{grid-template-columns:auto minmax(0,110px) minmax(0,100px) minmax(0,180px) minmax(0,200px) minmax(0,90px) minmax(126px,1fr);justify-content:stretch}
+  .bar.b-o .ghost{justify-self:end;margin-left:0}
+  .bar.b-r{grid-template-columns:auto minmax(0,150px) minmax(0,150px) minmax(0,190px) minmax(0,200px) minmax(0,210px) minmax(0,100px)}
+  .bar.b-s{grid-template-columns:auto minmax(0,150px) minmax(0,150px) minmax(0,190px) minmax(0,200px) minmax(0,100px)}
+}
 
 @media (max-width:1100px){.c4,.c8{grid-column:span 12}}
 @media (max-width:960px){.c6{grid-column:span 12}.bar .ghost{margin-left:0}}

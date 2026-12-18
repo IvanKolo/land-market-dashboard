@@ -7,9 +7,10 @@
 <meta name="description" content="Купівля-продаж та оренда сільськогосподарських земель в Україні: ціни, площі, регіони і громади.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<meta name="lm-data" content="412cc05e19">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
-<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/app.css?v=014022d411">
 </head>
 <body>
 <div class="wrap">
@@ -17,19 +18,25 @@
     <div>
       <h1 id="title">Огляд ринку</h1>
     </div>
-    <nav class="tabs" aria-label="Сторінки дашборду">
-      <a class="tab" href="#overview" data-view="overview">1. Огляд ринку</a>
-      <a class="tab" href="#regions" data-view="regions">2. Регіони і громади</a>
-      <a class="tab" href="#structure" data-view="structure">3. Структура і ціноутворення</a>
-    </nav>
+    <div class="topr">
+      <nav class="tabs" aria-label="Сторінки дашборду">
+        <a class="tab" href="#overview" data-view="overview">1. Огляд ринку</a>
+        <a class="tab" href="#regions" data-view="regions">2. Регіони і громади</a>
+        <a class="tab" href="#structure" data-view="structure">3. Структура і ціноутворення</a>
+      </nav>
+      <div class="langs" id="lang" role="group" aria-label="Мова / Language">
+        <button type="button" data-lang="uk" lang="uk" title="Українська">УКР</button>
+        <button type="button" data-lang="en" lang="en" title="English">ENG</button>
+      </div>
+    </div>
   </header>
   <main id="view"><p class="loading">Завантажуємо дані…</p></main>
   <footer class="foot" id="foot"></footer>
 </div>
 <div id="tip" class="tip" hidden></div>
 <dialog id="method" class="modal" aria-labelledby="method-h"></dialog>
-<script src="assets/data.js"></script>
-<script src="assets/charts.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/data.js?v=1769e910a1"></script>
+<script src="assets/charts.js?v=538fbe4ddf"></script>
+<script src="assets/app.js?v=0b2bd9f98c"></script>
 </body>
 </html>
